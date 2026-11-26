@@ -21,7 +21,7 @@ cells = {
 def equiv_logic(nodes, name, ref):
     #base case: reached inputs and reference gate is finished with no mismatches
     if set(ref) <= {"a", "b", "c"}:            
-        return True
+        return [name]
 
     #reached inputs but refrence gate still not finished
     if name not in nodes:
@@ -35,14 +35,33 @@ def equiv_logic(nodes, name, ref):
 
     ref_children = ref[1:]
 
+    inp = []
     # try the children in the given order
-    if all(equiv_logic(nodes, op, child) for op, child in zip(operands, ref_children)):
-        return True
+    for op, child in zip(operands, ref_children):
+        res = equiv_logic(nodes, op, child)
+        if res:
+            inp += res
+        else:
+            inp = False
+            break
+
+    if inp:
+        return inp
 
     # AND2 has 2 inputs so swap children
     if gate == "AND2":
-        return all(equiv_logic(nodes, op, child) for op, child in zip(operands, reversed(ref_children)))
+        inp = []
+        for op, child in zip(operands, reversed(ref_children)):
+            res = equiv_logic(nodes, op, child)
+            if res:
+                inp += res
+            else:
+                inp = False
+                break
 
+        if inp:
+            return inp
+    
     return False
 
 def main():
@@ -83,15 +102,16 @@ def main():
         #try to fit each gate to that end node
         for gate_name, gate in cells.items():
             #check if gate logic is compatible with the node's logic
-            if equiv_logic(nodes, node_name, gate["nodes"]):
+            cell_inp = equiv_logic(nodes, node_name, gate["nodes"])
+            if cell_inp:
                 #check if cost is less than current cost
-                new_cost = gate[cost_key] + sum(table[op].cost for op in operands)
+                new_cost = gate[cost_key] + sum(table[inp].cost for inp in cell_inp)
 
                 if new_cost < table[node_name].cost:
                     # this cell at this node, plus every cell used by its op 
                     used = [(gate_name, node_name)]
-                    for op in operands:
-                        used = used + table[op].map
+                    for inp in cell_inp:
+                        used = used + table[inp].map
                     table[node_name] = Mapping(new_cost, used)
     
     print(f"AREA {table[root].cost}")
