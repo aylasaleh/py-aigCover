@@ -1,0 +1,12 @@
+# XOR of two inputs written with AND2 and INV.  Each input feeds two leaves; the XOR2 pattern
+# matches only because both of its a leaves are the same input, and both b leaves too.
+.inputs a b
+.node i1 INV b
+.node n1 AND2 a i1
+.node i2 INV n1
+.node i3 INV a
+.node n2 AND2 i3 b
+.node i4 INV n2
+.node n3 AND2 i2 i4
+.node r INV n3
+.root r

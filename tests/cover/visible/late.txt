@@ -1,0 +1,16 @@
+# Timing mode: two inputs arrive late, so the fastest cover is not the smallest one.
+.inputs c e f
+.arrival c 4
+.arrival e 4
+.arrival f 2
+.node n10 AND2 n08 n09
+.node n09 INV n07
+.node n08 INV e
+.node n07 AND2 n03 n06
+.node n06 INV n05
+.node n05 AND2 n04 f
+.node n04 INV c
+.node n03 INV n02
+.node n02 AND2 c n01
+.node n01 INV f
+.root n10

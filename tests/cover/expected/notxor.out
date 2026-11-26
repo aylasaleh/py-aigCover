@@ -1,0 +1,6 @@
+AREA 13
+INV i1
+INV i3
+NAND2 i2
+NAND2 i4
+NAND2 r

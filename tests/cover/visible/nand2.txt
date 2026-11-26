@@ -1,0 +1,5 @@
+# NAND2 tree: an INV whose only child is an AND2.
+.inputs a b
+.node n1 AND2 a b
+.node n2 INV n1
+.root n2

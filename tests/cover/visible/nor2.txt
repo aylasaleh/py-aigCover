@@ -1,0 +1,6 @@
+# NOR2 tree: an AND2 whose two children are INVs.
+.inputs a b
+.node i1 INV a
+.node i2 INV b
+.node n3 AND2 i1 i2
+.root n3

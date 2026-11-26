@@ -1,0 +1,62 @@
+{
+ "cover": {
+  "core": [
+   {
+    "id": "nand2",
+    "input": "visible/nand2.txt",
+    "hidden": false,
+    "check": "exact",
+    "expected": "expected/nand2.out",
+    "cmd": "map"
+   },
+   {
+    "id": "nor2",
+    "input": "visible/nor2.txt",
+    "hidden": false,
+    "check": "exact",
+    "expected": "expected/nor2.out",
+    "cmd": "map"
+   },
+   {
+    "id": "xor2",
+    "input": "visible/xor2.txt",
+    "hidden": false,
+    "check": "exact",
+    "expected": "expected/xor2.out",
+    "cmd": "map"
+   },
+   {
+    "id": "notxor",
+    "input": "visible/notxor.txt",
+    "hidden": false,
+    "check": "exact",
+    "expected": "expected/notxor.out",
+    "cmd": "map"
+   }
+  ],
+  "full": [
+   {
+    "id": "aoi21",
+    "input": "visible/aoi21.txt",
+    "hidden": false,
+    "check": "exact",
+    "expected": "expected/aoi21.out",
+    "cmd": "map"
+   },
+   {
+    "id": "late",
+    "input": "visible/late.txt",
+    "hidden": false,
+    "check": "exact",
+    "expected": "expected/late.out",
+    "cmd": "delay"
+   },
+   {
+    "id": "aoi21_draw",
+    "input": "visible/aoi21.txt",
+    "hidden": false,
+    "check": "draw"
+   }
+  ]
+ }
+}
