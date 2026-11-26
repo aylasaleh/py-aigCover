@@ -18,14 +18,17 @@ cells = {
     "XOR2":  {"area": 8, "time": 3, "nodes": ("INV", ("AND2", ("INV", ("AND2", "a", ("INV", "b"))), ("INV", ("AND2", ("INV", "a"), "b"))))},
 }
 
-def equiv_logic(nodes, name, ref):
+def equiv_logic(nodes, name, ref, inp_map={}):
     #base case: reached inputs and reference gate is finished with no mismatches
-    if set(ref) <= {"a", "b", "c"}:            
+    if set(ref) <= {"a", "b", "c"}:
+        if ref in inp_map and inp_map[ref] != name:
+            return False             #already mapped to a different node
+        inp_map[ref] = name         
         return [name]
 
     #reached inputs but refrence gate still not finished
     if name not in nodes:
-            return False
+        return False
     
     gate, operands = nodes[name]
     ref_gate = ref[0]
@@ -38,7 +41,7 @@ def equiv_logic(nodes, name, ref):
     inp = []
     # try the children in the given order
     for op, child in zip(operands, ref_children):
-        res = equiv_logic(nodes, op, child)
+        res = equiv_logic(nodes, op, child, inp_map)
         if res:
             inp += res
         else:
@@ -52,7 +55,7 @@ def equiv_logic(nodes, name, ref):
     if gate == "AND2":
         inp = []
         for op, child in zip(operands, reversed(ref_children)):
-            res = equiv_logic(nodes, op, child)
+            res = equiv_logic(nodes, op, child, inp_map)
             if res:
                 inp += res
             else:
@@ -102,7 +105,7 @@ def main():
         #try to fit each gate to that end node
         for gate_name, gate in cells.items():
             #check if gate logic is compatible with the node's logic
-            cell_inp = equiv_logic(nodes, node_name, gate["nodes"])
+            cell_inp = equiv_logic(nodes, node_name, gate["nodes"], {})
             if cell_inp:
                 #check if cost is less than current cost
                 new_cost = gate[cost_key] + sum(table[inp].cost for inp in cell_inp)
