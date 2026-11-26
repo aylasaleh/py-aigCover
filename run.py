@@ -1,6 +1,11 @@
 import argparse
 from dataclasses import dataclass
 
+@dataclass
+class Mapping: 
+    cost: float
+    map: list[tuple[str, str]]
+
 cells = {
     "INV":   {"area": 2, "time": 1, "nodes": ("INV", "a")},
     "NAND2": {"area": 3, "time": 1, "nodes": ("INV", ("AND2", "a", "b"))},
@@ -65,17 +70,33 @@ def main():
                 root = parts[1]
 
     #initialize table with inputs set to 0
-    table: dict[str, int] = {inp: 0 for inp in inputs}
+    table: dict[str, Mapping] = {inp: Mapping(0, []) for inp in inputs}
+    #nodes start as infinitely expensive so the first match always wins
+    for name in nodes:
+        table[name] = Mapping(float("inf"), [])
+
+    #which cell field to minimise in this mode
+    cost_key = "area" if mode == "map" else "time"
 
     #for each node
-    for name, (gate, operands) in nodes.items():
+    for node_name, (gate, operands) in nodes.items():
         #try to fit each gate to that end node
-        for gate in cells:
+        for gate_name, gate in cells.items():
             #check if gate logic is compatible with the node's logic
-            if equiv_logic(nodes, name, gate["nodes"]):
+            if equiv_logic(nodes, node_name, gate["nodes"]):
                 #check if cost is less than current cost
-                if table[name] > gate[mode] + sum(table[op] for op in operands):
-                    table[name] = gate[mode] + sum(table[op] for op in operands)
+                new_cost = gate[cost_key] + sum(table[op].cost for op in operands)
+
+                if new_cost < table[node_name].cost:
+                    # this cell at this node, plus every cell used by its op 
+                    used = [(gate_name, node_name)]
+                    for op in operands:
+                        used = used + table[op].map
+                    table[node_name] = Mapping(new_cost, used)
+    
+    print(f"AREA {table[root].cost}")
+    for pair in sorted(table[root].map):
+        print(f"{pair[0]} {pair[1]}")
 
 
 
