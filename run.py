@@ -117,7 +117,7 @@ def main():
                         used = used + table[inp].map
                     table[node_name] = Mapping(new_cost, used)
     
-    print(f"AREA {table[root].cost}")
+    print(f"{mode} {table[root].cost}")
     for pair in sorted(table[root].map):
         print(f"{pair[0]} {pair[1]}")
 
