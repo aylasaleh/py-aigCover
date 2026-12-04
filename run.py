@@ -1,6 +1,7 @@
 import argparse
 import sys
 from dataclasses import dataclass
+from itertools import product        # add at the top
 
 @dataclass
 class Mapping: 
@@ -113,11 +114,10 @@ def main():
     visit(root)
     nodes = ordered
 
-    table = {inp: Mapping(0, inp_Arrival.get(inp, 0), [], "") for inp in inputs}
-
-    #nodes start as infinitely expensive so the first match always wins 
+    # table[node] = {arrival_time: Mapping}
+    table = {inp: {inp_Arrival.get(inp, 0): Mapping(0, inp_Arrival.get(inp, 0), [], "")} for inp in inputs}
     for name in nodes:
-        table[name] = Mapping(float("inf"), float("inf"), [], "")
+        table[name] = {}
 
     #for each node
     for node_name, (gate, operands) in nodes.items():
@@ -126,40 +126,30 @@ def main():
             #check if gate logic is compatible with the node's logic
             cell_inp = equiv_logic(nodes, node_name, gate["nodes"], {})
             if cell_inp:
-                #check if cost is less than current cost
-                new_Area = gate["area"] + sum(table[inp].area for inp in cell_inp)
-                new_time = gate["time"] + max(table[inp].time for inp in cell_inp)
+                #try every combination of the inputs' arrival-time options
+                for combo in product(*(table[inp].values() for inp in cell_inp)):
+                    new_Area = gate["area"] + sum(m.area for m in combo)
+                    new_time = gate["time"] + max(m.time for m in combo)
+                    new_sig = gate_name + '(' + ','.join(sorted(m.sig for m in combo if m.sig)) + ')'
 
-                update = False
-                new_sig = gate_name + '(' + ','.join(sorted(table[inp].sig for inp in cell_inp if table[inp].sig)) + ')'
+                    #compare only against the entry for the same arrival time
+                    old = table[node_name].get(new_time)
+                    if old is None or (new_Area, new_sig) < (old.area, old.sig):
+                        used = [(gate_name, node_name)]
+                        for m in combo:
+                            used = used + m.map
+                        table[node_name][new_time] = Mapping(new_Area, new_time, used, new_sig)
 
-                if mode == "delay": 
-                    update = new_time < table[node_name].time
-                    if new_time == table[node_name].time: 
-                        update = new_Area < table[node_name].area
-                        if new_Area == table[node_name].area:
-                            update = new_sig < table[node_name].sig
-                else:
-                    update = new_Area <= table[node_name].area
-                    if new_Area == table[node_name].area:
-                        update = new_sig < table[node_name].sig
-
-                if update: 
-                    # this cell at this node, plus every cell used by its op 
-                    used = [(gate_name, node_name)]
-                    for inp in cell_inp:
-                        used = used + table[inp].map
-                    table[node_name] = Mapping(new_Area, new_time, used, new_sig)
-    
     if mode == "map":
-        print(f"AREA "f"{table[root].area}")
+        best = min(table[root].values(), key=lambda m: (m.area, m.sig))
+        print(f"AREA {best.area}")
     else:
-        print(f"DELAY "f"{table[root].time}")
-        print(f"AREA "f"{table[root].area}")
+        best = table[root][min(table[root])]      # earliest root time; already min area for that time
+        print(f"DELAY {best.time}")
+        print(f"AREA {best.area}")
 
-    for pair in sorted(table[root].map):
+    for pair in sorted(best.map):
         print(f"{pair[0]} {pair[1]}")
-
 
 
 
