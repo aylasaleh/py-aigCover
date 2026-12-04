@@ -1,4 +1,5 @@
 import argparse
+import sys
 from dataclasses import dataclass
 
 @dataclass
@@ -69,6 +70,12 @@ def equiv_logic(nodes, name, ref, inp_map={}):
     return False
 
 def main():
+    # draw has its own arguments (FILE MAPPING), so hand it off before argparse
+    if len(sys.argv) > 1 and sys.argv[1] == "draw":
+        import draw
+        draw.main(sys.argv[2:])
+        return
+
     parser = argparse.ArgumentParser()
     parser.add_argument("mode", choices=["map", "delay"])
     parser.add_argument("file_path")
