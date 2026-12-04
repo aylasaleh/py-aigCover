@@ -3,7 +3,8 @@ from dataclasses import dataclass
 
 @dataclass
 class Mapping: 
-    cost: float
+    area: float
+    time: float
     map: list[tuple[str, str]]
 
 cells = {
@@ -77,6 +78,7 @@ def main():
     file_path = args.file_path
 
     nodes = {}
+    inp_Arrival = {}
 
     with open(file_path, "r") as f:
         for line in f:
@@ -90,12 +92,25 @@ def main():
                 nodes[name] = (gate, operands)
             elif parts[0] == ".root":
                 root = parts[1]
+            elif parts[0] == ".arrival": 
+                inp_Arrival[parts[1]] = int(parts[2])
+
+    # reorder nodes so every child comes before its parent
+    ordered = {}
+    def visit(n):
+        if n in nodes and n not in ordered:
+            for op in nodes[n][1]:
+                visit(op)
+            ordered[n] = nodes[n]
+    visit(root)
+    nodes = ordered
 
     #initialize table with inputs set to 0
-    table: dict[str, Mapping] = {inp: Mapping(0, []) for inp in inputs}
-    #nodes start as infinitely expensive so the first match always wins
+    table = {inp: Mapping(0, inp_Arrival.get(inp, 0), []) for inp in inputs}
+
+    #nodes start as infinitely expensive so the first match always wins 
     for name in nodes:
-        table[name] = Mapping(float("inf"), [])
+        table[name] = Mapping(float("inf"), float("inf"), [])
 
     #which cell field to minimise in this mode
     cost_key = "area" if mode == "map" else "time"
@@ -108,16 +123,27 @@ def main():
             cell_inp = equiv_logic(nodes, node_name, gate["nodes"], {})
             if cell_inp:
                 #check if cost is less than current cost
-                new_cost = gate[cost_key] + sum(table[inp].cost for inp in cell_inp)
+                new_Area = gate["area"] + sum(table[inp].area for inp in cell_inp)
+                new_time = gate["time"] + max(table[inp].time for inp in cell_inp)
 
-                if new_cost < table[node_name].cost:
+                if (mode == "delay"):
+                    new_cost = new_time
+                else:
+                    new_cost = new_Area
+
+                if new_cost < table[node_name].time if mode == "delay" else new_Area < table[node_name].area:
                     # this cell at this node, plus every cell used by its op 
                     used = [(gate_name, node_name)]
                     for inp in cell_inp:
                         used = used + table[inp].map
-                    table[node_name] = Mapping(new_cost, used)
+                    table[node_name] = Mapping(new_Area, new_time, used)
     
-    print(f"{mode} {table[root].cost}")
+    if mode == "map":
+        print(f"AREA "f"{table[root].area}")
+    else:
+        print(f"DELAY "f"{table[root].time}")
+        print(f"AREA "f"{table[root].area}")
+
     for pair in sorted(table[root].map):
         print(f"{pair[0]} {pair[1]}")
 
