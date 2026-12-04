@@ -7,6 +7,7 @@ class Mapping:
     area: float
     time: float
     map: list[tuple[str, str]]
+    sig: str = ""
 
 cells = {
     "INV":   {"area": 2, "time": 1, "nodes": ("INV", "a")},
@@ -112,15 +113,11 @@ def main():
     visit(root)
     nodes = ordered
 
-    #initialize table with inputs set to 0
-    table = {inp: Mapping(0, inp_Arrival.get(inp, 0), []) for inp in inputs}
+    table = {inp: Mapping(0, inp_Arrival.get(inp, 0), [], "") for inp in inputs}
 
     #nodes start as infinitely expensive so the first match always wins 
     for name in nodes:
-        table[name] = Mapping(float("inf"), float("inf"), [])
-
-    #which cell field to minimise in this mode
-    cost_key = "area" if mode == "map" else "time"
+        table[name] = Mapping(float("inf"), float("inf"), [], "")
 
     #for each node
     for node_name, (gate, operands) in nodes.items():
@@ -133,17 +130,26 @@ def main():
                 new_Area = gate["area"] + sum(table[inp].area for inp in cell_inp)
                 new_time = gate["time"] + max(table[inp].time for inp in cell_inp)
 
-                if (mode == "delay"):
-                    new_cost = new_time
-                else:
-                    new_cost = new_Area
+                update = False
+                new_sig = gate_name + '(' + ','.join(sorted(table[inp].sig for inp in cell_inp if table[inp].sig)) + ')'
 
-                if new_cost < table[node_name].time if mode == "delay" else new_Area < table[node_name].area:
+                if mode == "delay": 
+                    update = new_time < table[node_name].time
+                    if new_time == table[node_name].time: 
+                        update = new_Area < table[node_name].area
+                        if new_Area == table[node_name].area:
+                            update = new_sig < table[node_name].sig
+                else:
+                    update = new_Area <= table[node_name].area
+                    if new_Area == table[node_name].area:
+                        update = new_sig < table[node_name].sig
+
+                if update: 
                     # this cell at this node, plus every cell used by its op 
                     used = [(gate_name, node_name)]
                     for inp in cell_inp:
                         used = used + table[inp].map
-                    table[node_name] = Mapping(new_Area, new_time, used)
+                    table[node_name] = Mapping(new_Area, new_time, used, new_sig)
     
     if mode == "map":
         print(f"AREA "f"{table[root].area}")
