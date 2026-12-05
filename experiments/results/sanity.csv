@@ -1,0 +1,7 @@
+case,mode,expected_area,expected_delay,dp_area,ok
+aoi21,map,4,-,4,True
+late,delay,14,8,8/14,True
+nand2,map,3,-,3,True
+nor2,map,3,-,3,True
+notxor,map,13,-,13,True
+xor2,map,8,-,8,True
