@@ -26,50 +26,42 @@ def equiv_logic(nodes, name, ref, inp_map={}):
     #base case: reached inputs and reference gate is finished with no mismatches
     if set(ref) <= {"a", "b", "c"}:
         if ref in inp_map and inp_map[ref] != name:
-            return False             #already mapped to a different node
-        inp_map[ref] = name         
-        return [name]
+            return []             #already mapped to a different node
+        new_inp_map = inp_map.copy()
+        new_inp_map[ref] = name         
+        return [new_inp_map]
 
     #reached inputs but refrence gate still not finished
     if name not in nodes:
-        return False
+        return []
     
     gate, operands = nodes[name]
     ref_gate = ref[0]
 
     if gate != ref_gate:
-        return False
+        return []
 
     ref_children = ref[1:]
 
-    inp = []
+    partial = [inp_map]
     # try the children in the given order
     for op, child in zip(operands, ref_children):
-        res = equiv_logic(nodes, op, child, inp_map)
-        if res:
-            inp += res
-        else:
-            inp = False
-            break
+        new_partial = []
+        for p in partial: 
+            new_partial += equiv_logic(nodes, op, child, p)
+        partial = new_partial
 
-    if inp:
-        return inp
-
+    partial2 = []
     # AND2 has 2 inputs so swap children
     if gate == "AND2":
-        inp = []
+        partial2 = [inp_map]
         for op, child in zip(operands, reversed(ref_children)):
-            res = equiv_logic(nodes, op, child, inp_map)
-            if res:
-                inp += res
-            else:
-                inp = False
-                break
-
-        if inp:
-            return inp
+            new_partial = []
+            for p in partial2: 
+                new_partial += equiv_logic(nodes, op, child, p)
+            partial2 = new_partial
     
-    return False
+    return partial + partial2
 
 def main():
     # draw has its own arguments (FILE MAPPING), so hand it off before argparse
@@ -124,8 +116,9 @@ def main():
         #try to fit each gate to that end node
         for gate_name, gate in cells.items():
             #check if gate logic is compatible with the node's logic
-            cell_inp = equiv_logic(nodes, node_name, gate["nodes"], {})
-            if cell_inp:
+            cell_inps = equiv_logic(nodes, node_name, gate["nodes"], {})
+            for d in cell_inps:
+                cell_inp = list(d.values())
                 #try every combination of the inputs' arrival-time options
                 for combo in product(*(table[inp].values() for inp in cell_inp)):
                     new_Area = gate["area"] + sum(m.area for m in combo)
